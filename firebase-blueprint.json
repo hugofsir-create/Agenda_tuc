@@ -19,7 +19,7 @@
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["client", "city", "address"]
+      "required": []
     },
     "AppUser": {
       "title": "Application User",
@@ -59,7 +59,7 @@
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["client", "city", "address", "submittedByUserId", "status"]
+      "required": ["submittedByUserId", "status"]
     }
   },
   "firestore": {

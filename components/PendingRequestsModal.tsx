@@ -47,14 +47,14 @@ const PendingRequestsModal: React.FC<PendingRequestsModalProps> = ({
       const newContactRef = doc(collection(db, 'contacts'));
       const contactData: LogisticsContact = {
         id: newContactRef.id,
-        client: req.client,
+        client: req.client || '',
         subClient: req.subClient || '',
-        contactName: req.contactName,
-        phone: req.phone,
+        contactName: req.contactName || '',
+        phone: req.phone || '',
         altContactName: req.altContactName || '',
         altPhone: req.altPhone || '',
-        city: req.city,
-        address: req.address,
+        city: req.city || '',
+        address: req.address || '',
         unloadingHours: req.unloadingHours || '',
         notes: req.notes ? `${req.notes} (Cargado por chofer: ${req.submittedByName})` : `Cargado por chofer: ${req.submittedByName}`,
         lastContacted: new Date().toISOString().split('T')[0],
@@ -74,7 +74,7 @@ const PendingRequestsModal: React.FC<PendingRequestsModalProps> = ({
         updatedAt: serverTimestamp()
       });
 
-      showToast(`¡Contacto "${req.client}" aprobado y agregado al directorio!`, 'success');
+      showToast(`¡Contacto "${req.client || req.subClient || 'Sin nombre'}" aprobado y agregado al directorio!`, 'success');
     } catch (error) {
       handleFirestoreError(error, OperationType.WRITE, 'contacts / approve request');
       showToast('Error al aprobar la solicitud', 'error');
@@ -250,11 +250,11 @@ const PendingRequestsModal: React.FC<PendingRequestsModalProps> = ({
                       </div>
 
                       <h3 className={`text-lg font-black tracking-tight ${darkMode ? 'text-white' : 'text-slate-900'}`}>
-                        {req.client}
+                        {req.client || 'Sin empresa'}
                       </h3>
                       {req.subClient && (
                         <p className={`text-xs font-medium ${darkMode ? 'text-slate-400' : 'text-slate-600'}`}>
-                          Sucursal: <span className="font-bold">{req.subClient}</span>
+                          Sucursal / Nombre Local: <span className="font-bold">{req.subClient}</span>
                         </p>
                       )}
                     </div>
@@ -293,12 +293,12 @@ const PendingRequestsModal: React.FC<PendingRequestsModalProps> = ({
 
                     <div>
                       <span className="block text-[10px] font-bold uppercase text-slate-400">Ciudad:</span>
-                      <span className="font-semibold">📍 {req.city}</span>
+                      <span className="font-semibold">📍 {req.city || 'No indicada'}</span>
                     </div>
 
                     <div className="sm:col-span-2">
                       <span className="block text-[10px] font-bold uppercase text-slate-400">Dirección:</span>
-                      <span className="font-semibold">{req.address}</span>
+                      <span className="font-semibold">{req.address || 'No indicada'}</span>
                     </div>
 
                     <div>

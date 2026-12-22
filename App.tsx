@@ -264,7 +264,7 @@ const App: React.FC = () => {
         updatedAt: serverTimestamp()
       });
       setIsModalOpen(false);
-      setRequestNotification(`✅ Solicitud para "${requestData.client}" enviada con éxito. Quedará visible en el directorio una vez que el Administrador la apruebe.`);
+      setRequestNotification(`✅ Solicitud para "${requestData.client || requestData.subClient || 'nuevo registro'}" enviada con éxito. Quedará visible en el directorio una vez que el Administrador la apruebe.`);
       setTimeout(() => setRequestNotification(null), 6000);
     } catch (error) {
       handleFirestoreError(error, OperationType.WRITE, 'contact_requests');
@@ -887,9 +887,9 @@ const App: React.FC = () => {
                           />
                         )}
                         <div className="min-w-0">
-                          <h4 className="font-black text-base sm:text-lg leading-tight truncate">{c.client}</h4>
+                          <h4 className="font-black text-base sm:text-lg leading-tight truncate">{c.client || c.subClient || 'Sin empresa'}</h4>
                           <span className="text-[10px] font-bold text-emerald-500 uppercase tracking-wider block mt-0.5">
-                            {c.city || 'Tucumán'}
+                            {c.city || 'Sin ciudad'}
                           </span>
                         </div>
                       </div>
@@ -952,10 +952,10 @@ const App: React.FC = () => {
                           </div>
                           <div className="min-w-0 flex-1">
                             <p className="text-xs sm:text-sm font-bold text-emerald-600 dark:text-emerald-400 group-hover:underline break-words">
-                              {c.address}
+                              {c.address || 'Sin dirección'}
                             </p>
                             <p className="text-[10px] text-slate-400 mt-0.5 flex items-center gap-1 font-medium">
-                              <span>📍 {c.city}</span>
+                              <span>📍 {c.city || 'Sin ciudad'}</span>
                               <span className="text-emerald-500 font-bold">• Guiar con Google Maps →</span>
                             </p>
                           </div>
@@ -1087,10 +1087,10 @@ const App: React.FC = () => {
                             />
                           </td>
                         )}
-                        <td className="px-6 py-4 font-bold text-sm text-slate-900 dark:text-white">{c.client}</td>
+                        <td className="px-6 py-4 font-bold text-sm text-slate-900 dark:text-white">{c.client || c.subClient || '—'}</td>
                         <td className="px-6 py-4">{c.contactName || '—'}</td>
                         <td className="px-6 py-4 font-mono text-emerald-500 font-medium">{c.phone || '—'}</td>
-                        <td className="px-6 py-4 font-medium">{c.city}</td>
+                        <td className="px-6 py-4 font-medium">{c.city || '—'}</td>
                         <td className="px-6 py-4">
                           <a 
                             href={navigationUrl} 
@@ -1100,7 +1100,7 @@ const App: React.FC = () => {
                             title="Abrir destino en Google Maps"
                           >
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
-                            <span>{c.address}</span>
+                            <span>{c.address || '—'}</span>
                           </a>
                         </td>
                         <td className="px-6 py-4 text-right space-x-2 whitespace-nowrap">

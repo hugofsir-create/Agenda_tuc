@@ -82,6 +82,16 @@ const ContactModal: React.FC<ContactModalProps> = ({
         // Admin or direct save
         const finalData = {
           ...formData,
+          client: formData.client || '',
+          subClient: formData.subClient || '',
+          contactName: formData.contactName || '',
+          phone: formData.phone || '',
+          altContactName: formData.altContactName || '',
+          altPhone: formData.altPhone || '',
+          city: formData.city || '',
+          address: formData.address || '',
+          unloadingHours: formData.unloadingHours || '',
+          notes: formData.notes || '',
           id: initialData?.id || Math.random().toString(36).substr(2, 9),
           lastContacted: initialData?.lastContacted || new Date().toISOString().split('T')[0]
         } as LogisticsContact;
@@ -135,25 +145,24 @@ const ContactModal: React.FC<ContactModalProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className={`block text-[10px] font-bold uppercase tracking-widest mb-1.5 ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
-                Empresa / Cliente *
+                Empresa / Cliente
               </label>
               <input
-                required
                 type="text"
                 className={`w-full border rounded-xl px-4 py-2.5 outline-none transition-all text-sm font-medium ${darkMode ? 'bg-slate-950 border-slate-800 text-slate-200 focus:border-emerald-500/50' : 'bg-slate-50 border-slate-200 text-slate-800 focus:border-emerald-300'}`}
-                value={formData.client}
+                value={formData.client ?? ''}
                 onChange={(e) => setFormData({ ...formData, client: e.target.value })}
                 placeholder="Ej. Arcor, Distribuidora Norte"
               />
             </div>
             <div>
               <label className={`block text-[10px] font-bold uppercase tracking-widest mb-1.5 ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
-                Sucursal / Filial
+                Sucursal / Nombre Local
               </label>
               <input
                 type="text"
                 className={`w-full border rounded-xl px-4 py-2.5 outline-none transition-all text-sm font-medium ${darkMode ? 'bg-slate-950 border-slate-800 text-slate-200 focus:border-emerald-500/50' : 'bg-slate-50 border-slate-200 text-slate-800 focus:border-emerald-300'}`}
-                value={formData.subClient}
+                value={formData.subClient ?? ''}
                 onChange={(e) => setFormData({ ...formData, subClient: e.target.value })}
                 placeholder="Ej. Centro de Distribución Banda del Río Salí"
               />
@@ -161,26 +170,24 @@ const ContactModal: React.FC<ContactModalProps> = ({
             
             <div>
               <label className={`block text-[10px] font-bold uppercase tracking-widest mb-1.5 ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
-                Persona de Contacto / Encargado *
+                Persona de Contacto / Encargado
               </label>
               <input
-                required
                 type="text"
                 className={`w-full border rounded-xl px-4 py-2.5 outline-none transition-all text-sm font-medium ${darkMode ? 'bg-slate-950 border-slate-800 text-slate-200 focus:border-emerald-500/50' : 'bg-slate-50 border-slate-200 text-slate-800 focus:border-emerald-300'}`}
-                value={formData.contactName}
+                value={formData.contactName ?? ''}
                 onChange={(e) => setFormData({ ...formData, contactName: e.target.value })}
                 placeholder="Ej. Ing. Carlos Pérez"
               />
             </div>
             <div>
               <label className={`block text-[10px] font-bold uppercase tracking-widest mb-1.5 ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
-                Teléfono de Contacto *
+                Teléfono de Contacto
               </label>
               <input
-                required
                 type="tel"
                 className={`w-full border rounded-xl px-4 py-2.5 outline-none transition-all text-sm font-medium ${darkMode ? 'bg-slate-950 border-slate-800 text-slate-200 focus:border-emerald-500/50' : 'bg-slate-50 border-slate-200 text-slate-800 focus:border-emerald-300'}`}
-                value={formData.phone}
+                value={formData.phone ?? ''}
                 onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                 placeholder="Ej. 381 456-7890"
               />
@@ -188,13 +195,12 @@ const ContactModal: React.FC<ContactModalProps> = ({
 
             <div>
               <label className={`block text-[10px] font-bold uppercase tracking-widest mb-1.5 ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
-                Ciudad / Localidad *
+                Ciudad / Localidad
               </label>
               <input
-                required
                 type="text"
                 className={`w-full border rounded-xl px-4 py-2.5 outline-none transition-all text-sm font-medium ${darkMode ? 'bg-slate-950 border-slate-800 text-slate-200 focus:border-emerald-500/50' : 'bg-slate-50 border-slate-200 text-slate-800 focus:border-emerald-300'}`}
-                value={formData.city}
+                value={formData.city ?? ''}
                 onChange={(e) => setFormData({ ...formData, city: e.target.value })}
                 placeholder="Ej. San Miguel de Tucumán"
               />
@@ -207,7 +213,7 @@ const ContactModal: React.FC<ContactModalProps> = ({
               <input
                 type="text"
                 className={`w-full border rounded-xl px-4 py-2.5 outline-none transition-all text-sm font-medium ${darkMode ? 'bg-slate-950 border-slate-800 text-slate-200 focus:border-emerald-500/50' : 'bg-slate-50 border-slate-200 text-slate-800 focus:border-emerald-300'}`}
-                value={formData.unloadingHours}
+                value={formData.unloadingHours ?? ''}
                 onChange={(e) => setFormData({ ...formData, unloadingHours: e.target.value })}
                 placeholder="Ej. Lun a Vie 07:00 a 15:00 hs"
               />
@@ -216,13 +222,12 @@ const ContactModal: React.FC<ContactModalProps> = ({
           
           <div>
             <label className={`block text-[10px] font-bold uppercase tracking-widest mb-1.5 ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
-              Dirección Exacta (para Google Maps GPS) *
+              Dirección Exacta (para Google Maps GPS)
             </label>
             <input
-              required
               type="text"
               className={`w-full border rounded-xl px-4 py-2.5 outline-none transition-all text-sm font-medium ${darkMode ? 'bg-slate-950 border-slate-800 text-slate-200 focus:border-emerald-500/50' : 'bg-slate-50 border-slate-200 text-slate-800 focus:border-emerald-300'}`}
-              value={formData.address}
+              value={formData.address ?? ''}
               onChange={(e) => setFormData({ ...formData, address: e.target.value })}
               placeholder="Ej. Av. Siria 1250, San Miguel de Tucumán"
             />
