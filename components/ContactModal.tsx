@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { LogisticsContact, AppUser } from '../types';
 
 interface ContactModalProps {
@@ -9,7 +9,16 @@ interface ContactModalProps {
   initialData?: LogisticsContact | null;
   darkMode?: boolean;
   user?: AppUser | null;
+  localities?: string[];
+  onAddLocality?: (name: string) => Promise<{ name: string; status: 'added' | 'exists' } | string | void>;
 }
+
+const normalizeKey = (value: string): string =>
+  value
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
 
 const ContactModal: React.FC<ContactModalProps> = ({ 
   isOpen, 
@@ -18,7 +27,9 @@ const ContactModal: React.FC<ContactModalProps> = ({
   onSubmitRequest,
   initialData, 
   darkMode,
-  user
+  user,
+  localities = [],
+  onAddLocality
 }) => {
   const isDriver = user?.role === 'driver';
   const isAdmin = user?.role === 'admin';
@@ -37,6 +48,13 @@ const ContactModal: React.FC<ContactModalProps> = ({
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [newLocality, setNewLocality] = useState('');
+  const [localAdded, setLocalAdded] = useState<string[]>([]);
+  const [isAddingLocality, setIsAddingLocality] = useState(false);
+  const [localityFeedback, setLocalityFeedback] = useState<{
+    type: 'added' | 'exists' | 'error';
+    message: string;
+  } | null>(null);
 
   useEffect(() => {
     if (initialData) {
@@ -55,7 +73,97 @@ const ContactModal: React.FC<ContactModalProps> = ({
         notes: ''
       });
     }
+    setNewLocality('');
+    setLocalAdded([]);
+    setLocalityFeedback(null);
   }, [initialData, isOpen]);
+
+  useEffect(() => {
+    if (!localityFeedback) return;
+    const timer = setTimeout(() => setLocalityFeedback(null), 3500);
+    return () => clearTimeout(timer);
+  }, [localityFeedback]);
+
+  const dropdownOptions = useMemo(() => {
+    const byKey = new Map<string, string>();
+    const addOpt = (raw?: string) => {
+      const cleaned = (raw || '').trim();
+      if (!cleaned) return;
+      const key = normalizeKey(cleaned);
+      if (!byKey.has(key)) {
+        byKey.set(key, cleaned);
+      }
+    };
+    localities.forEach(addOpt);
+    localAdded.forEach(addOpt);
+    addOpt(formData.city);
+    return Array.from(byKey.values()).sort((a, b) =>
+      a.localeCompare(b, 'es', { sensitivity: 'base' })
+    );
+  }, [localities, localAdded, formData.city]);
+
+  const handleAddManualLocality = async () => {
+    const cleaned = newLocality.trim().slice(0, 100);
+    if (!cleaned) {
+      setLocalityFeedback({
+        type: 'error',
+        message: 'Escribí el nombre de una localidad para agregar.'
+      });
+      return;
+    }
+
+    setIsAddingLocality(true);
+    try {
+      const existing = dropdownOptions.find(opt => normalizeKey(opt) === normalizeKey(cleaned));
+      if (existing && !onAddLocality) {
+        setFormData(prev => ({ ...prev, city: existing }));
+        setNewLocality('');
+        setLocalityFeedback({
+          type: 'exists',
+          message: `"${existing}" ya estaba en la lista y quedó seleccionada.`
+        });
+        return;
+      }
+
+      if (onAddLocality) {
+        const result = await onAddLocality(cleaned);
+        if (typeof result === 'object' && result !== null && 'name' in result) {
+          setFormData(prev => ({ ...prev, city: result.name }));
+          setLocalAdded(prev => (prev.includes(result.name) ? prev : [...prev, result.name]));
+          setNewLocality('');
+          setLocalityFeedback(
+            result.status === 'exists'
+              ? { type: 'exists', message: `"${result.name}" ya existía en la lista y quedó seleccionada.` }
+              : { type: 'added', message: `"${result.name}" agregada a la lista y seleccionada.` }
+          );
+        } else {
+          const finalName = typeof result === 'string' && result.trim() ? result.trim() : cleaned;
+          setFormData(prev => ({ ...prev, city: finalName }));
+          setLocalAdded(prev => (prev.includes(finalName) ? prev : [...prev, finalName]));
+          setNewLocality('');
+          setLocalityFeedback({
+            type: 'added',
+            message: `"${finalName}" agregada a la lista y seleccionada.`
+          });
+        }
+      } else {
+        setLocalAdded(prev => [...prev, cleaned]);
+        setFormData(prev => ({ ...prev, city: cleaned }));
+        setNewLocality('');
+        setLocalityFeedback({
+          type: 'added',
+          message: `"${cleaned}" agregada a la lista y seleccionada.`
+        });
+      }
+    } catch {
+      setLocalityFeedback({
+        type: 'error',
+        message: 'No se pudo agregar la localidad. Intenta nuevamente.'
+      });
+    } finally {
+      setIsAddingLocality(false);
+    }
+  };
 
   if (!isOpen) return null;
 
@@ -193,17 +301,95 @@ const ContactModal: React.FC<ContactModalProps> = ({
               />
             </div>
 
-            <div>
-              <label className={`block text-[10px] font-bold uppercase tracking-widest mb-1.5 ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
-                Ciudad / Localidad
-              </label>
-              <input
-                type="text"
-                className={`w-full border rounded-xl px-4 py-2.5 outline-none transition-all text-sm font-medium ${darkMode ? 'bg-slate-950 border-slate-800 text-slate-200 focus:border-emerald-500/50' : 'bg-slate-50 border-slate-200 text-slate-800 focus:border-emerald-300'}`}
-                value={formData.city ?? ''}
-                onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                placeholder="Ej. San Miguel de Tucumán"
-              />
+            <div className={`md:col-span-2 rounded-xl border p-3.5 space-y-3 ${darkMode ? 'bg-slate-950/60 border-slate-800' : 'bg-slate-50/80 border-slate-200'}`}>
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="contact-city-select"
+                  className={`block text-[10px] font-bold uppercase tracking-widest ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}
+                >
+                  Ciudad / Localidad
+                </label>
+                <span className={`text-[11px] font-medium ${darkMode ? 'text-slate-500' : 'text-slate-400'}`}>
+                  {dropdownOptions.length} {dropdownOptions.length === 1 ? 'disponible' : 'disponibles'}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                  <span className={`block text-[11px] font-semibold mb-1 ${darkMode ? 'text-slate-300' : 'text-slate-600'}`}>
+                    Elegir de la lista
+                  </span>
+                  <select
+                    id="contact-city-select"
+                    className={`w-full border rounded-xl px-3.5 py-2.5 outline-none transition-all text-sm font-medium ${darkMode ? 'bg-slate-900 border-slate-700 text-slate-100 focus:border-emerald-500/60' : 'bg-white border-slate-300 text-slate-800 focus:border-emerald-500'}`}
+                    value={formData.city ?? ''}
+                    onChange={(e) => setFormData({ ...formData, city: e.target.value })}
+                  >
+                    <option value="">— Seleccionar localidad —</option>
+                    {dropdownOptions.map(city => (
+                      <option key={city} value={city}>{city}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="contact-new-locality"
+                    className={`block text-[11px] font-semibold mb-1 ${darkMode ? 'text-slate-300' : 'text-slate-600'}`}
+                  >
+                    Cargar nueva localidad
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      id="contact-new-locality"
+                      type="text"
+                      maxLength={100}
+                      className={`flex-1 min-w-0 border rounded-xl px-3.5 py-2.5 outline-none transition-all text-sm font-medium ${darkMode ? 'bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-500 focus:border-emerald-500/60' : 'bg-white border-slate-300 text-slate-800 placeholder:text-slate-400 focus:border-emerald-500'}`}
+                      value={newLocality}
+                      onChange={(e) => setNewLocality(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleAddManualLocality();
+                        }
+                      }}
+                      placeholder="Ej. Concepción, Yerba Buena..."
+                    />
+                    <button
+                      type="button"
+                      onClick={handleAddManualLocality}
+                      disabled={isAddingLocality || !newLocality.trim()}
+                      className={`px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition-all inline-flex items-center gap-1.5 disabled:opacity-45 disabled:cursor-not-allowed ${
+                        darkMode
+                          ? 'bg-emerald-600 text-white hover:bg-emerald-500'
+                          : 'bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm'
+                      }`}
+                    >
+                      <svg className="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M5 12h14" />
+                        <path d="M12 5v14" />
+                      </svg>
+                      <span>{isAddingLocality ? 'Agregando...' : 'Agregar'}</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {localityFeedback ? (
+                <p className={`text-xs font-medium ${
+                  localityFeedback.type === 'added'
+                    ? (darkMode ? 'text-emerald-400' : 'text-emerald-700')
+                    : localityFeedback.type === 'exists'
+                      ? (darkMode ? 'text-amber-300' : 'text-amber-700')
+                      : (darkMode ? 'text-rose-400' : 'text-rose-600')
+                }`}>
+                  {localityFeedback.message}
+                </p>
+              ) : (
+                <p className={`text-[11px] ${darkMode ? 'text-slate-500' : 'text-slate-400'}`}>
+                  Si no encontrás la ciudad en la lista, escribila y presioná &ldquo;Agregar&rdquo; para guardarla y seleccionarla automáticamente.
+                </p>
+              )}
             </div>
 
             <div>
@@ -218,19 +404,19 @@ const ContactModal: React.FC<ContactModalProps> = ({
                 placeholder="Ej. Lun a Vie 07:00 a 15:00 hs"
               />
             </div>
-          </div>
-          
-          <div>
-            <label className={`block text-[10px] font-bold uppercase tracking-widest mb-1.5 ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
-              Dirección Exacta (para Google Maps GPS)
-            </label>
-            <input
-              type="text"
-              className={`w-full border rounded-xl px-4 py-2.5 outline-none transition-all text-sm font-medium ${darkMode ? 'bg-slate-950 border-slate-800 text-slate-200 focus:border-emerald-500/50' : 'bg-slate-50 border-slate-200 text-slate-800 focus:border-emerald-300'}`}
-              value={formData.address ?? ''}
-              onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-              placeholder="Ej. Av. Siria 1250, San Miguel de Tucumán"
-            />
+
+            <div>
+              <label className={`block text-[10px] font-bold uppercase tracking-widest mb-1.5 ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
+                Dirección Exacta (para Google Maps GPS)
+              </label>
+              <input
+                type="text"
+                className={`w-full border rounded-xl px-4 py-2.5 outline-none transition-all text-sm font-medium ${darkMode ? 'bg-slate-950 border-slate-800 text-slate-200 focus:border-emerald-500/50' : 'bg-slate-50 border-slate-200 text-slate-800 focus:border-emerald-300'}`}
+                value={formData.address ?? ''}
+                onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+                placeholder="Ej. Av. Siria 1250, San Miguel de Tucumán"
+              />
+            </div>
           </div>
 
           <div>

@@ -9,7 +9,7 @@ import LoginScreen from './components/LoginScreen';
 import UserManagementModal from './components/UserManagementModal';
 import InstallAppModal from './components/InstallAppModal';
 import PendingRequestsModal from './components/PendingRequestsModal';
-import { LogisticsContact, AppUser, ContactRequest } from './types';
+import { LogisticsContact, AppUser, ContactRequest, Locality } from './types';
 import * as XLSX from 'xlsx';
 import { db, handleFirestoreError, OperationType } from './lib/firebase';
 import { authService } from './services/authService';
@@ -17,6 +17,7 @@ import {
   collection, 
   onSnapshot, 
   query, 
+  limit,
   doc, 
   setDoc, 
   deleteDoc, 
@@ -24,6 +25,22 @@ import {
   serverTimestamp, 
   writeBatch
 } from 'firebase/firestore';
+
+const LOCALITIES_CACHE_KEY = 'logitrack_calico_localities';
+
+const normalizeLocalityKey = (name: string): string =>
+  name
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+
+const toLocalityDocId = (name: string): string => {
+  const slug = normalizeLocalityKey(name)
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+  return slug ? slug.slice(0, 100) : `loc_${Date.now()}`;
+};
 
 const App: React.FC = () => {
   const [user, setUser] = useState<AppUser | null>(() => authService.getCurrentUser());
@@ -67,6 +84,20 @@ const App: React.FC = () => {
   // Requests state
   const [contactRequests, setContactRequests] = useState<ContactRequest[]>([]);
   const [requestNotification, setRequestNotification] = useState<string | null>(null);
+
+  // Persisted localities list (hydrated from localStorage for instant UI & offline resilience)
+  const [savedLocalities, setSavedLocalities] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem(LOCALITIES_CACHE_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed)
+        ? parsed.filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
+        : [];
+    } catch {
+      return [];
+    }
+  });
 
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCity, setSelectedCity] = useState<string>('all');
@@ -134,6 +165,29 @@ const App: React.FC = () => {
     return () => unsubscribe();
   }, [user]);
 
+  // Listen to persisted localities in Firestore
+  useEffect(() => {
+    if (!user) return;
+
+    const qLocalities = query(collection(db, 'localities'), limit(500));
+    const unsubscribe = onSnapshot(qLocalities, (snapshot) => {
+      const names = snapshot.docs
+        .map(docSnap => (docSnap.data() as Partial<Locality>).name || '')
+        .map(n => n.trim())
+        .filter(Boolean);
+      setSavedLocalities(names);
+      try {
+        localStorage.setItem(LOCALITIES_CACHE_KEY, JSON.stringify(names));
+      } catch {
+        // Ignore storage quota issues
+      }
+    }, (error) => {
+      console.warn('localities listener error:', error);
+    });
+
+    return () => unsubscribe();
+  }, [user]);
+
   const pendingRequestsCount = useMemo(() => {
     return contactRequests.filter(r => r.status === 'pending').length;
   }, [contactRequests]);
@@ -190,14 +244,57 @@ const App: React.FC = () => {
     }
   };
 
-  // Unique cities list for filtering
+  // Unique cities/localities list combining saved localities and existing contacts
   const cities = useMemo(() => {
-    const set = new Set<string>();
-    contacts.forEach(c => {
-      if (c.city && c.city.trim()) set.add(c.city.trim());
-    });
-    return Array.from(set).sort();
-  }, [contacts]);
+    const byKey = new Map<string, string>();
+    const addCity = (raw?: string) => {
+      const cleaned = (raw || '').trim();
+      if (!cleaned) return;
+      const key = normalizeLocalityKey(cleaned);
+      if (!byKey.has(key)) {
+        byKey.set(key, cleaned);
+      }
+    };
+    savedLocalities.forEach(addCity);
+    contacts.forEach(c => addCity(c.city));
+    return Array.from(byKey.values()).sort((a, b) =>
+      a.localeCompare(b, 'es', { sensitivity: 'base' })
+    );
+  }, [savedLocalities, contacts]);
+
+  // Add a manually entered locality to Firestore and local cache
+  const handleAddLocality = async (rawName: string): Promise<{ name: string; status: 'added' | 'exists' }> => {
+    const cleaned = rawName.trim().slice(0, 100);
+    const normalized = normalizeLocalityKey(cleaned);
+
+    const existing = cities.find(c => normalizeLocalityKey(c) === normalized);
+    if (existing) {
+      return { name: existing, status: 'exists' };
+    }
+
+    const updatedLocal = Array.from(new Set([...savedLocalities, cleaned]));
+    setSavedLocalities(updatedLocal);
+    try {
+      localStorage.setItem(LOCALITIES_CACHE_KEY, JSON.stringify(updatedLocal));
+    } catch {
+      // Ignore storage quota issues
+    }
+
+    try {
+      const docId = toLocalityDocId(cleaned);
+      await setDoc(doc(db, 'localities', docId), {
+        id: docId,
+        name: cleaned,
+        normalizedName: normalized.slice(0, 100),
+        createdBy: (user?.name || user?.username || 'sistema').slice(0, 120),
+        createdAt: serverTimestamp()
+      });
+    } catch (error) {
+      console.warn('Error saving locality to Firestore (kept locally):', error);
+    }
+
+    return { name: cleaned, status: 'added' };
+  };
 
   // Filtered contacts
   const filteredContacts = useMemo(() => {
@@ -1272,6 +1369,8 @@ const App: React.FC = () => {
         initialData={currentContact} 
         darkMode={darkMode} 
         user={user}
+        localities={cities}
+        onAddLocality={handleAddLocality}
       />
 
       <PendingRequestsModal 

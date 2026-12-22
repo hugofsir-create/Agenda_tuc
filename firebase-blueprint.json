@@ -60,6 +60,18 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["submittedByUserId", "status"]
+    },
+    "Locality": {
+      "title": "Locality",
+      "description": "City or locality option shared across contact forms and filters.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "normalizedName": { "type": "string", "maxLength": 100 },
+        "createdBy": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name"]
     }
   },
   "firestore": {
@@ -74,6 +86,10 @@
     "contact_requests": {
       "schema": "ContactRequest",
       "description": "Pending and reviewed contact creation requests submitted by drivers."
+    },
+    "localities": {
+      "schema": "Locality",
+      "description": "Reusable list of cities and localities for the contact form dropdown and filters."
     }
   }
 }

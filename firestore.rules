@@ -34,6 +34,16 @@ service cloud.firestore {
              data.status in ['pending', 'approved', 'rejected'];
     }
 
+    function isValidLocality(data) {
+      return data.keys().hasAll(['name']) &&
+             data.keys().hasOnly(['id', 'name', 'normalizedName', 'createdBy', 'createdAt']) &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+             (!('id' in data) || (data.id is string && data.id.size() <= 128)) &&
+             (!('normalizedName' in data) || (data.normalizedName is string && data.normalizedName.size() <= 100)) &&
+             (!('createdBy' in data) || (data.createdBy is string && data.createdBy.size() <= 120)) &&
+             (!('createdAt' in data) || data.createdAt is timestamp || data.createdAt is string);
+    }
+
     match /test/connection {
       allow get: if true;
     }
@@ -66,6 +76,13 @@ service cloud.firestore {
       allow create: if isValidId(requestId) && isValidContactRequest(request.resource.data);
       allow update: if isValidContactRequest(request.resource.data);
       allow delete: if true;
+    }
+
+    match /localities/{localityId} {
+      allow get, list: if true;
+      allow create: if isValidId(localityId) && isValidLocality(request.resource.data);
+      allow update: if isValidId(localityId) && isValidLocality(request.resource.data);
+      allow delete: if isValidId(localityId);
     }
   }
 }

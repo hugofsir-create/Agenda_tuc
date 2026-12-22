@@ -60,6 +60,14 @@ export interface ContactStats {
   total: number;
 }
 
+export interface Locality {
+  id: string;
+  name: string;
+  normalizedName?: string;
+  createdBy?: string;
+  createdAt?: any;
+}
+
 export enum ShipmentStatus {
   PENDING = 'Pendiente',
   IN_TRANSIT = 'En Tránsito',
