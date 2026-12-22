@@ -631,77 +631,123 @@ const App: React.FC = () => {
         )}
 
         {/* Desktop Header */}
-        <header className="hidden md:flex justify-between items-center mb-8">
-          <div>
-            <div className="flex items-center gap-3">
-              <h2 className={`text-2xl lg:text-3xl font-black tracking-tight ${darkMode ? 'text-white' : 'text-slate-900'}`}>
-                {activeTab === 'gps_mode' ? 'Modo Guiado GPS Chofer' : 'Directorio de Contactos y Destinos'}
-              </h2>
-              <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
-                Calico S.A.
-              </span>
-              <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${
-                isAdmin ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20' : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-              }`}>
+        <header className="hidden md:flex flex-wrap xl:flex-nowrap justify-between items-center gap-x-6 gap-y-4 mb-8">
+          <div className="min-w-0">
+            <h2 className={`text-2xl lg:text-[28px] font-bold tracking-tight leading-tight ${darkMode ? 'text-white' : 'text-slate-900'}`}>
+              {activeTab === 'gps_mode' ? 'Modo Guiado GPS Chofer' : 'Directorio de Contactos y Destinos'}
+            </h2>
+            <p className={`text-xs sm:text-sm mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
+              <span className={`font-semibold ${darkMode ? 'text-emerald-400' : 'text-emerald-700'}`}>Calico S.A.</span>
+              <span aria-hidden="true" className={darkMode ? 'text-slate-600' : 'text-slate-300'}>·</span>
+              <span className={`font-medium ${isAdmin ? (darkMode ? 'text-amber-400' : 'text-amber-700') : (darkMode ? 'text-slate-300' : 'text-slate-600')}`}>
                 {user.roleLabel}
               </span>
-            </div>
-            <p className={`text-xs sm:text-sm mt-1 font-medium ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
-              {activeTab === 'gps_mode' 
-                ? 'Seleccione cualquier destino para iniciar la navegación guiada por Google Maps.' 
-                : isDriver
-                  ? 'Como chofer puedes consultar el directorio y solicitar nuevos puntos para revisión.'
-                  : 'Sincronizado en tiempo real con Firebase en la nube.'}
+              <span aria-hidden="true" className={darkMode ? 'text-slate-600' : 'text-slate-300'}>·</span>
+              <span>
+                {activeTab === 'gps_mode'
+                  ? 'Seleccione cualquier destino para iniciar la navegación con Google Maps.'
+                  : isDriver
+                    ? 'Consulta el directorio o solicita nuevos puntos para revisión.'
+                    : 'Sincronizado en tiempo real con la nube.'}
+              </span>
             </p>
           </div>
-          
-          <div className="flex items-center gap-3">
+
+          <div className="flex items-center gap-2.5 shrink-0">
             {/* Admin Pending Requests Button */}
             {isAdmin && (
               <button
                 onClick={() => setIsPendingRequestsOpen(true)}
-                className={`px-4 py-2.5 rounded-xl border flex items-center gap-2 text-xs font-bold transition-all shadow-sm ${
+                className={`h-10 px-3.5 rounded-lg border inline-flex items-center gap-2 text-xs sm:text-[13px] font-semibold whitespace-nowrap shrink-0 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 active:scale-[0.98] ${
                   pendingRequestsCount > 0
-                    ? 'bg-amber-500/20 border-amber-500/50 text-amber-300 hover:bg-amber-500/30 animate-pulse'
-                    : darkMode ? 'bg-slate-900 border-slate-800 text-slate-300 hover:bg-slate-800' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
+                    ? darkMode
+                      ? 'bg-amber-500/15 border-amber-500/40 text-amber-300 hover:bg-amber-500/25'
+                      : 'bg-amber-50 border-amber-300 text-amber-800 hover:bg-amber-100'
+                    : darkMode
+                      ? 'bg-slate-900 border-slate-700/80 text-slate-200 hover:bg-slate-800 hover:border-slate-600'
+                      : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-[0_1px_2px_rgba(15,23,42,0.05)]'
                 }`}
                 title="Ver solicitudes pendientes de choferes"
               >
-                <span className="text-sm">📋</span>
+                <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                  <rect width="8" height="4" x="8" y="2" rx="1" ry="1" />
+                  <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+                  <path d="M12 11h4" />
+                  <path d="M12 16h4" />
+                  <path d="M8 11h.01" />
+                  <path d="M8 16h.01" />
+                </svg>
                 <span>Solicitudes Choferes</span>
                 {pendingRequestsCount > 0 && (
-                  <span className="px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 font-black text-[10px]">
+                  <span className={`min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold tabular-nums inline-flex items-center justify-center ${
+                    darkMode ? 'bg-amber-500 text-slate-950' : 'bg-amber-600 text-white'
+                  }`}>
                     {pendingRequestsCount}
                   </span>
                 )}
               </button>
             )}
 
-            <button 
+            <button
               onClick={() => setIsInstallModalOpen(true)}
-              className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600/10 to-teal-600/10 border border-emerald-500/30 text-emerald-400 hover:border-emerald-400 hover:text-white transition-all flex items-center gap-2 text-xs font-bold shadow-sm"
+              className={`h-10 px-3.5 rounded-lg border inline-flex items-center gap-2 text-xs sm:text-[13px] font-semibold whitespace-nowrap shrink-0 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 active:scale-[0.98] ${
+                darkMode
+                  ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/20 hover:border-emerald-400/50 hover:text-emerald-200'
+                  : 'bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100 hover:border-emerald-300 hover:text-emerald-800 shadow-[0_1px_2px_rgba(16,185,129,0.06)]'
+              }`}
               title="Generar código QR para instalar en smartphone"
             >
-              <span className="text-base">📲</span>
-              <span>Instalar en Celular (QR)</span>
+              <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                <rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
+                <path d="M12 18h.01" />
+                <path d="M12 6v7" />
+                <path d="m9.5 10.5 2.5 2.5 2.5-2.5" />
+              </svg>
+              <span>Instalar QR</span>
             </button>
-            <button 
+
+            <button
               onClick={toggleTheme}
-              className={`p-2.5 rounded-xl border transition-all ${darkMode ? 'bg-slate-900 border-slate-800 text-slate-400 hover:text-emerald-400' : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'}`}
-              title="Cambiar tema"
+              className={`w-10 h-10 rounded-lg border inline-flex items-center justify-center shrink-0 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 active:scale-[0.98] ${
+                darkMode
+                  ? 'bg-slate-900 border-slate-700/80 text-amber-300 hover:bg-slate-800 hover:border-slate-600'
+                  : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50 hover:border-slate-300 hover:text-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.05)]'
+              }`}
+              title={darkMode ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
+              aria-label={darkMode ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
             >
-              {darkMode ? '☀️' : '🌙'}
+              {darkMode ? (
+                <svg className="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M12 2v2" />
+                  <path d="M12 20v2" />
+                  <path d="m4.93 4.93 1.41 1.41" />
+                  <path d="m17.66 17.66 1.41 1.41" />
+                  <path d="M2 12h2" />
+                  <path d="M20 12h2" />
+                  <path d="m6.34 17.66-1.41 1.41" />
+                  <path d="m19.07 4.93-1.41 1.41" />
+                </svg>
+              ) : (
+                <svg className="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+                </svg>
+              )}
             </button>
-            <button 
+
+            <button
               onClick={() => { setCurrentContact(null); setIsModalOpen(true); }}
-              className={`px-5 py-2.5 rounded-xl font-bold shadow-lg transition-all flex items-center gap-2 text-sm ${
-                isAdmin 
-                  ? 'bg-emerald-600 text-white hover:bg-emerald-500 shadow-emerald-600/30' 
-                  : 'bg-amber-500 text-slate-950 hover:bg-amber-400 shadow-amber-500/30 font-black'
+              className={`h-10 px-4 rounded-lg text-xs sm:text-[13px] font-semibold whitespace-nowrap shrink-0 inline-flex items-center gap-2 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 active:scale-[0.98] shadow-sm ${
+                isAdmin
+                  ? 'bg-emerald-600 text-white hover:bg-emerald-700 focus-visible:ring-emerald-500 shadow-emerald-700/20'
+                  : 'bg-amber-500 text-slate-950 hover:bg-amber-400 focus-visible:ring-amber-500 shadow-amber-500/20'
               }`}
             >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
-              <span>{isAdmin ? 'Añadir Registro' : 'Cargar Nuevo Punto'}</span>
+              <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M5 12h14" />
+                <path d="M12 5v14" />
+              </svg>
+              <span>{isAdmin ? 'Añadir Registro' : 'Cargar Punto'}</span>
             </button>
           </div>
         </header>
